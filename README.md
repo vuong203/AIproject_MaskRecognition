@@ -14,7 +14,7 @@ https://drive.google.com/drive/folders/1UJKH2vn-nHSWtvmMBl5biBx3P8RTr6su?usp=sha
 
 ### Dependencies
 
-* Python 3
+* Python 3.12 or newer
 * TensorFlow
 * Keras
 * Imutils

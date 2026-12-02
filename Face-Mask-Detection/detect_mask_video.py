@@ -2,6 +2,7 @@
 from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 from tensorflow.keras.preprocessing.image import img_to_array
 from tensorflow.keras.models import load_model
+from tensorflow.keras.layers import DepthwiseConv2D
 from imutils.video import VideoStream
 import numpy as np
 import imutils
@@ -77,7 +78,14 @@ weightsPath = r"face_detector\res10_300x300_ssd_iter_140000.caffemodel"
 faceNet = cv2.dnn.readNet(prototxtPath, weightsPath)
 
 # load the face mask detector model from disk
-maskNet = load_model("mask_detector.model")
+# the model was trained with Keras 2: Keras 3 no longer accepts the "groups" setting
+# saved for DepthwiseConv2D layers, so it is dropped when loading (same predictions)
+class DepthwiseConv2DCompat(DepthwiseConv2D):
+	def __init__(self, *args, groups=None, **kwargs):
+		super().__init__(*args, **kwargs)
+
+maskNet = load_model("mask_detector.h5",
+	custom_objects={"DepthwiseConv2D": DepthwiseConv2DCompat}, compile=False)
 
 # initialize the video stream
 print("[INFO] starting video stream...")

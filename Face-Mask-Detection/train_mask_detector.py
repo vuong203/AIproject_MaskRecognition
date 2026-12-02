@@ -8,6 +8,7 @@ from tensorflow.keras.layers import Dense
 from tensorflow.keras.layers import Input
 from tensorflow.keras.models import Model
 from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.optimizers.schedules import InverseTimeDecay
 from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 from tensorflow.keras.preprocessing.image import img_to_array
 from tensorflow.keras.preprocessing.image import load_img
@@ -93,17 +94,18 @@ for layer in baseModel.layers:
 
 # compile our model
 print("[INFO] compiling model...")
-opt = Adam(lr=INIT_LR, decay=INIT_LR / EPOCHS)
+# Keras 3: same learning-rate decay as the former Adam(lr=INIT_LR, decay=INIT_LR / EPOCHS)
+opt = Adam(learning_rate=InverseTimeDecay(INIT_LR, decay_steps=1, decay_rate=INIT_LR / EPOCHS))
 model.compile(loss="binary_crossentropy", optimizer=opt,
 	metrics=["accuracy"])
 
 # train the head of the network
 print("[INFO] training head...")
+# Keras 3: the number of steps comes from the generator itself; passing
+# steps_per_epoch here makes training stop early ("input ran out of data")
 H = model.fit(
 	aug.flow(trainX, trainY, batch_size=BS),
-	steps_per_epoch=len(trainX) // BS,
 	validation_data=(testX, testY),
-	validation_steps=len(testX) // BS,
 	epochs=EPOCHS)
 
 # make predictions on the testing set
@@ -120,7 +122,7 @@ print(classification_report(testY.argmax(axis=1), predIdxs,
 
 # serialize the model to disk
 print("[INFO] saving mask detector model...")
-model.save("mask_detector.model", save_format="h5")
+model.save("mask_detector.h5")
 
 # plot the training loss and accuracy
 N = EPOCHS
